@@ -1,7 +1,8 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("objective-c editing settings", () => {
   let editor;
   beforeEach(async () => {
-    jasmine.useRealClock();
     editor = null;
     await lumine.packages.activatePackage("language-objective-c");
     await lumine.packages.activatePackage("language-c");
@@ -11,7 +12,7 @@ describe("objective-c editing settings", () => {
     editor ??= await lumine.workspace.open();
     editor.setGrammar(lumine.grammars.grammarForScopeName(scope));
     editor.setText(text);
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
     editor.update({ autoIndent: false });
   }
   for (const [scope, line, block] of [
@@ -21,11 +22,11 @@ describe("objective-c editing settings", () => {
   ]) {
     it("exposes line and block comment metadata in " + scope, async () => {
       await start(scope);
-      expect(await editor.getCommentDelimitersForBufferPosition([0, 0])).toEqual({ line, block });
+      assert.deepEqual(await editor.getCommentDelimitersForBufferPosition([0, 0]), { line, block });
       await editor.toggleLineCommentsForBufferRows(0, 0);
-      expect(editor.getText()).toBe(line + " value");
+      assert.equal(editor.getText(), line + " value");
       await editor.toggleLineCommentsForBufferRows(0, 0);
-      expect(editor.getText()).toBe("value");
+      assert.equal(editor.getText(), "value");
     });
     it("round trips block comments using the advertised delimiters in " + scope, async () => {
       await start(scope);
@@ -34,14 +35,14 @@ describe("objective-c editing settings", () => {
         commentStrings: { commentStartString: block[0], commentEndString: block[1] },
       };
       await editor.toggleLineCommentsForBufferRows(0, 0, options);
-      expect(editor.getText()).toBe(block[0] + " value " + block[1]);
+      assert.equal(editor.getText(), block[0] + " value " + block[1]);
       await editor.toggleLineCommentsForBufferRows(0, 0, options);
-      expect(editor.getText()).toBe("value");
+      assert.equal(editor.getText(), "value");
     });
   }
   it("uses explicit Objective-C markers to select ambiguous headers", () => {
     for (const text of ["#include <stdint.h>\nint value;", "# include <stdint.h>\nint value;"])
-      expect(lumine.grammars.selectGrammar("header.h", text).scopeName).toBe("source.c");
+      assert.equal(lumine.grammars.selectGrammar("header.h", text).scopeName, "source.c");
     for (const text of [
       "#import <Foundation/Foundation.h>\n",
       "// Header\n@interface Test\n@end",
@@ -49,11 +50,12 @@ describe("objective-c editing settings", () => {
       "#pragma once\n/* Header */\n#include <stdint.h>\n@class Test;",
       "/* Header */\n# include <stdint.h>\n// Comment\n@interface Test\n@end",
     ])
-      expect(lumine.grammars.selectGrammar("header.h", text).scopeName).toBe("source.objc");
-    expect(
+      assert.equal(lumine.grammars.selectGrammar("header.h", text).scopeName, "source.objc");
+    assert.equal(
       lumine.grammars.selectGrammar("header.h", "#include <vector>\nnamespace example {}\n")
         .scopeName,
-    ).toBe("source.cpp");
+      "source.cpp",
+    );
   });
 
   it("does not select Objective-C from markers in comments or quoted header text", () => {
@@ -64,16 +66,19 @@ describe("objective-c editing settings", () => {
       "/*" + "*".repeat(20000) + "\n@interface Example",
       "#pragma once\n/* unfinished\n@class Example",
     ]) {
-      expect(lumine.grammars.selectGrammar("header.h", text).scopeName)
-        .withContext(text.slice(0, 100))
-        .not.toBe("source.objc");
+      assert.notEqual(
+        lumine.grammars.selectGrammar("header.h", text).scopeName,
+        "source.objc",
+        text.slice(0, 100),
+      );
     }
   });
 
   it("honors user header associations ahead of content hints", () => {
     try {
       lumine.config.set("core.customFileTypes", { "source.c": ["h"] });
-      expect(lumine.grammars.selectGrammar("header.h", "@interface Example\n@end").scopeName).toBe(
+      assert.equal(
+        lumine.grammars.selectGrammar("header.h", "@interface Example\n@end").scopeName,
         "source.c",
       );
     } finally {

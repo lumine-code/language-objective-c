@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
 
 // The fixture beside this file is a plain sample of the language — the file to
@@ -12,11 +14,13 @@ describe("Objective-C sample fixtures", () => {
   });
 
   it("parses sample.m without error", async () => {
-    const editor = await lumine.workspace.open(path.join(__dirname, "fixtures", "sample.m"));
+    const editor = await lumine.workspace.open(
+      path.join(__dirname, "../../spec/fixtures", "sample.m"),
+    );
     const languageMode = editor.getBuffer().getLanguageMode();
     await languageMode.ready;
 
-    expect(editor.getGrammar().scopeName).toBe("source.objc");
-    expect(languageMode.tree.rootNode.hasError).toBe(false);
+    assert.equal(editor.getGrammar().scopeName, "source.objc");
+    assert.equal(languageMode.tree.rootNode.hasError, false);
   });
 });
